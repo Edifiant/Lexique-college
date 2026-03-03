@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lexique Français Collège - Programmes Officiels</title>
+    <style>
+        :root {
+            --dark: #2c3e50;
+            --bg: #f8f9fa;
+            --accent: #3498db;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg); margin: 0; padding: 10px;
+            display: flex; flex-direction: column; align-items: center;
+            user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+
+        h1 { margin: 10px 0; font-size: 1.1rem; color: var(--dark); text-align: center; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* SELECTEUR DE NIVEAU */
+        #level-selector {
+            display: flex; gap: 5px; margin-bottom: 15px; width: 100%; max-width: 600px;
+        }
+        .lvl-btn {
+            flex: 1; padding: 12px 5px; border: 2px solid var(--dark); background: white;
+            border-radius: 12px; cursor: pointer; font-weight: bold; color: var(--dark);
+            font-size: 0.8rem; transition: all 0.2s;
+        }
+        .lvl-btn.active { background: var(--dark); color: white; transform: scale(1.05); }
+
+        /* MENU DES THÈMES - Adapté pour titres longs */
+        #theme-menu {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+            width: 100%; max-width: 800px; margin-bottom: 15px;
+        }
+        .nav-btn {
+            padding: 12px 8px; border: none; border-radius: 10px;
+            color: white; font-weight: 600; cursor: pointer;
+            font-size: 0.75rem; line-height: 1.2; box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+            display: flex; align-items: center; justify-content: center; text-align: center;
+            min-height: 60px;
+        }
+        .active-theme { outline: 3px solid var(--dark); outline-offset: 2px; position: relative; z-index: 10; }
+
+        /* AFFICHAGE DÉFINITION */
+        #display-panel {
+            width: 95%; max-width: 800px; min-height: 120px;
+            background: var(--dark); color: white; padding: 20px;
+            border-radius: 20px; display: flex; align-items: center; justify-content: center;
+            text-align: center; font-size: 1rem; margin-bottom: 20px;
+            border-bottom: 6px solid #bdc3c7; line-height: 1.4; box-sizing: border-box;
+        }
+
+        /* GRILLE DE MOTS */
+        #words-area {
+            display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+            max-width: 1000px; margin-bottom: 30px;
+        }
+        .word {
+            padding: 8px 12px; border-radius: 15px; font-size: 0.75rem;
+            font-weight: 600; background: white; border: 1px solid #ddd; 
+            cursor: pointer; color: var(--dark); transition: background 0.2s;
+        }
+        .word:active { background: #eee; }
+
+        /* SECTION QUIZ */
+        #quiz-section {
+            background: white; width: 95%; max-width: 500px; padding: 20px;
+            border-radius: 20px; border: 3px solid var(--dark); text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-bottom: 40px;
+        }
+        .stats { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 15px; }
+        #quiz-definition { font-style: italic; color: #444; min-height: 60px; margin-bottom: 10px; font-size: 0.9rem; }
+        #quiz-input {
+            padding: 12px; font-size: 16px; border: 2px solid #bdc3c7; border-radius: 10px; width: 85%;
+            outline: none; text-align: center;
+        }
+        #quiz-input.correct { background-color: #d4edda; border-color: #27ae60; }
+        .btn-action {
+            margin-top: 15px; padding: 12px 25px; background: var(--dark); color: white;
+            border: none; border-radius: 10px; cursor: pointer; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Lexique Français Collège</h1>
+
+    <div id="level-selector">
+        <button class="lvl-btn" onclick="switchLevel('6e')">6ème (Cycle 3)</button>
+        <button class="lvl-btn" onclick="switchLevel('5e')">5ème (Cycle 4)</button>
+        <button class="lvl-btn" onclick="switchLevel('4e')">4ème (Cycle 4)</button>
+        <button class="lvl-btn" onclick="switchLevel('3e')">3ème (Cycle 4)</button>
+    </div>
+
+    <div id="theme-menu"></div>
+    <div id="display-panel">Veuillez sélectionner un niveau.</div>
+    <div id="words-area"></div>
+
+    <section id="quiz-section">
+        <div class="stats">
+            <span id="timer-ui">⏱️ 120s</span>
+            <span id="score-ui">⭐ 0</span>
+        </div>
+        <div id="quiz-definition">Prêt à tester tes connaissances ?</div>
+        <input type="text" id="quiz-input" placeholder="Écris le mot ici..." disabled autocomplete="off" spellcheck="false">
+        <br>
+        <button class="btn-action" id="start-btn" onclick="startGame()">DÉMARRER LE QUIZ</button>
+    </section>
+
+<script>
+    const FULL_DB = {
+        '6e': {
+            colors: ['#c0392b', '#27ae60', '#f39c12', '#8e44ad'],
+            themes: [
+                { title: "Le monstre, aux limites de l'humain", data: [
+                    ["Monstre", "Créature fantastique faisant peur par son aspect ou sa cruauté."], ["Chimère", "Monstre avec une tête de lion, un corps de chèvre et une queue de dragon."], ["Hybride", "Être composé de parties provenant d'espèces différentes."], ["Cyclope", "Géant n'ayant qu'un seul œil au milieu du front."], ["Minotaure", "Monstre à tête de taureau et au corps d'homme."], ["Méduse", "Gorgone dont le regard pétrifie ceux qui la regardent."], ["Ogre", "Géant légendaire qui dévore les enfants."], ["Sphinx", "Créature au corps de lion et au buste de femme."], ["Hydre", "Serpent géant à plusieurs têtes qui repoussent."], ["Centaure", "Être mi-homme mi-cheval."], ["Métamorphose", "Changement de forme ou de nature."], ["Terrifiant", "Qui cause une peur très vive."], ["Difforme", "Qui a une forme irrégulière ou laide."], ["Hideux", "Très laid à voir, qui repousse."], ["Bestial", "Qui ressemble à un animal sauvage."], ["Antre", "Grotte profonde et obscure servant de repaire."], ["Labyrinthe", "Lieu rempli de détours où l'on se perd."], ["Pétrifier", "Transformer en pierre (souvent par la peur)."], ["Surnaturel", "Qui dépasse les lois de la nature."], ["Mythologie", "Ensemble des récits sur les dieux et les monstres."], ["Légende", "Récit où les faits réels sont transformés par l'imaginaire."], ["Sacrifice", "Offrande faite à une divinité."], ["Griffes", "Ongles pointus et recourbés de certains animaux."], ["Crocs", "Dents pointues et longues des carnassiers."], ["Rugissement", "Cri puissant et terrifiant d'un fauve."], ["Invisible", "Que l'on ne peut pas voir."], ["Immortalité", "Fait de vivre pour toujours."], ["Vaincre", "Remporter la victoire sur un ennemi."], ["Courage", "Force morale face au danger."], ["Ruse", "Moyen habile pour tromper ou réussir."], ["Attaque", "Action de frapper le premier."], ["Défense", "Action de se protéger d'une agression."], ["Effroi", "Grande peur subite."], ["Gigantesque", "De taille démesurée."], ["Maléfique", "Qui a une influence mauvaise ou magique."], ["Mystère", "Ce qui est inconnu et caché."], ["Ombre", "Zone sombre où la lumière est interceptée."], ["Griffon", "Animal ailé à tête d'aigle et corps de lion."], ["Cerbère", "Chien à trois têtes gardant les Enfers."], ["Gorgone", "Monstre dont les cheveux sont des serpents."], ["Harpie", "Monstre à corps d'oiseau et tête de femme."], ["Satyre", "Être mi-homme mi-bouc."], ["Draconique", "Qui se rapporte au dragon."], ["Envoûtement", "Action de jeter un sort à quelqu'un."], ["Malédiction", "Parole par laquelle on souhaite du mal."], ["Cruauté", "Goût pour la souffrance d'autrui."], ["Férocité", "Cruauté sauvage de l'animal."], ["Nocturne", "Qui se passe pendant la nuit."], ["Souterrain", "Qui se trouve sous la terre."], ["Légendaire", "Qui appartient à la légende."]
+                ]},
+                { title: "Récits d'aventures", data: [
+                    ["Périple", "Grand voyage qui ramène à son point de départ."], ["Odyssée", "Voyage plein de dangers et d'aventures."], ["Exploration", "Action de parcourir un lieu inconnu."], ["Péripétie", "Événement imprévu qui modifie l'action."], ["Obstacle", "Ce qui arrête ou gêne le passage."], ["Naufrage", "Perte totale ou partielle d'un bateau."], ["Exotisme", "Ce qui provient d'un pays lointain."], ["Épopée", "Long poème racontant les exploits d'un héros."], ["Quête", "Recherche longue et difficile d'un but."], ["Trésor", "Amas d'objets précieux cachés."], ["Boussole", "Instrument indiquant le nord magnétique."], ["Navire", "Grand bateau pour la navigation en mer."], ["Horizon", "Ligne imaginaire où le ciel touche la terre."], ["Bravoure", "Qualité de celui qui est courageux."], ["Tempête", "Tourmente atmosphérique violente."], ["Robinsonnade", "Récit racontant la survie sur une île."], ["Audace", "Disposition à accomplir des actions risquées."], ["Allié", "Personne qui aide le héros."], ["Adversaire", "Personne qui s'oppose au héros."], ["Exploit", "Action d'éclat exceptionnelle."], ["Découverte", "Action de trouver ce qui était inconnu."], ["Évasion", "Action de s'échapper d'un lieu."], ["Traversée", "Voyage d'un bord à l'autre de la mer."], ["Bivouac", "Campement provisoire en plein air."], ["Caravane", "Groupe de voyageurs dans le désert."], ["Destin", "Puissance qui fixe le cours des événements."], ["Suspense", "Moment d'attente angoissée."], ["Rencontre", "Fait de trouver quelqu'un sur son chemin."], ["Imprévisible", "Que l'on ne peut pas prévoir."], ["Lointain", "Qui est situé à une grande distance."], ["Insulaire", "Qui appartient à une île."], ["Solitaire", "Qui vit seul."], ["Survie", "Fait de rester en vie."], ["Narrateur", "Celui qui raconte l'histoire."], ["Action", "Ce que font les personnages."], ["Naviguer", "Voyager sur l'eau."], ["Escale", "Arrêt d'un navire dans un port."], ["Cartographie", "Art de tracer des cartes."], ["Équipage", "Ensemble des personnes travaillant sur un bateau."], ["Latitude", "Position au nord ou au sud de l'équateur."], ["Longitude", "Position à l'est ou à l'ouest du méridien."], ["Itinéraire", "Chemin à suivre pour aller d'un point à un autre."], ["Danger", "Ce qui menace la vie ou la sécurité."], ["Triomphe", "Grande victoire éclatante."], ["Défi", "Provocation à un combat ou une épreuve."], ["Résilience", "Capacité à surmonter les épreuves."], ["Naufragé", "Personne qui a survécu à un naufrage."], ["Hostile", "Qui se conduit en ennemi."], ["Inconnu", "Ce qui n'est pas connu."], ["Excursion", "Petit voyage de découverte."]
+                ]},
+                { title: "Récits de création ; création poétique", data: [
+                    ["Mythe", "Récit imaginaire expliquant l'origine du monde."], ["Chaos", "Confusion totale des éléments avant la création."], ["Cosmos", "L'Univers considéré comme un ensemble ordonné."], ["Cosmogonie", "Récit de la naissance de l'Univers."], ["Divinité", "Être supérieur doué d'un pouvoir surnaturel."], ["Genèse", "Récit racontant la création du monde."], ["Néant", "Absence totale de matière, le vide."], ["Ténèbres", "Obscurité profonde et totale."], ["Firmament", "La voûte céleste, le ciel."], ["Argile", "Terre utilisée pour façonner l'homme."], ["Éternité", "Durée qui n'a ni commencement ni fin."], ["Immortalité", "Vie sans fin, propre aux dieux."], ["Mortel", "Être vivant qui doit mourir un jour."], ["Sacré", "Qui appartient au domaine religieux."], ["Profane", "Ce qui n'appartient pas au domaine sacré."], ["Déluge", "Inondation géante pour punir les hommes."], ["Arche", "Grand bateau pour sauver la vie."], ["Ancêtre", "Personne dont on descend."], ["Paradis", "Lieu de bonheur parfait originel."], ["Enfer", "Lieu de souffrance et de ténèbres."], ["Éden", "Jardin merveilleux des premiers humains."], ["Bible", "Livre sacré des chrétiens."], ["Coran", "Livre sacré des musulmans."], ["Torah", "Textes sacrés de la religion juive."], ["Symbolique", "Qui contient un symbole."], ["Métaphore", "Figure de style créant une image."], ["Poésie", "Art de combiner les mots et les sons."], ["Inspiration", "Souffle créateur de l'artiste."], ["Nature", "Le monde physique et les êtres vivants."], ["Généalogie", "Suite des ancêtres d'une famille."], ["Créateur", "Celui qui donne la vie."], ["Souffle", "Air vital qui anime le corps."], ["Harmonie", "Accord parfait entre les éléments."], ["Commencement", "Le tout début de quelque chose."], ["Univers", "L'ensemble de tout ce qui existe."], ["Céleste", "Qui appartient au ciel."], ["Terrestre", "Qui appartient à la terre."], ["Divin", "Qui appartient aux dieux."], ["Puissance", "Grande force ou pouvoir."], ["Miracle", "Fait extraordinaire d'origine divine."], ["Origine", "Point de départ d'une chose."], ["Fondateur", "Qui pose les premières bases."], ["Récit", "Action de raconter une histoire."], ["Parole", "Faculté de parler."], ["Lumière", "Clarté qui permet de voir."], ["Vide", "Espace qui ne contient rien."], ["Élément", "Partie constituant un tout."], ["Végétation", "Ensemble des plantes."], ["Destinée", "Avenir fixé par une puissance supérieure."], ["Humanité", "L'ensemble des êtres humains."]
+                ]},
+                { title: "Résister au plus fort : ruses, mensonges et masques", data: [
+                    ["Goupil", "Nom ancien donné au renard au Moyen Àge."], ["Fable", "Petit récit en vers avec une morale."], ["Moralité", "Leçon de conduite à la fin d'une fable."], ["Apologue", "Court récit imaginaire ayant une leçon."], ["Personnification", "Donner des traits humains à des animaux."], ["Flatterie", "Compliment excessif pour obtenir quelque chose."], ["Vanité", "Orgueil excessif lié à son apparence."], ["Orgueil", "Sentiment exagéré de sa propre valeur."], ["Méfiance", "Fait de ne pas donner sa confiance."], ["Piège", "Moyen préparé pour attraper quelqu'un."], ["Leurre", "Tromperie pour attirer quelqu'un."], ["La Fontaine", "Célèbre auteur de fables au XVIIe siècle."], ["Ésope", "Auteur grec créateur de fables."], ["Renart", "Héros rusé des récits médiévaux."], ["Satire", "Critique qui se moque des défauts."], ["Parodie", "Imitation d'une œuvre pour s'en moquer."], ["Comique", "Qui provoque le rire."], ["Dénoncer", "Révéler publiquement un défaut ou un crime."], ["Subterfuge", "Ruse pour se tirer d'embarras."], ["Malice", "Habilité à s'amuser aux dépens d'autrui."], ["Crédulité", "Fait de croire trop facilement."], ["Ironie", "Dire le contraire de ce que l'on pense."], ["Hypocrisie", "Fait de déguiser son caractère ou ses opinions."], ["Fourberie", "Tromperie odieuse ou malicieuse."], ["Tromperie", "Action de tromper autrui."], ["Stratagème", "Ruse de guerre ou moyen habile."], ["Allégorie", "Représentation concrète d'une idée."], ["Animaux", "Êtres vivants servant de personnages de fables."], ["Morale", "Règles de conduite d'une société."], ["Critique", "Jugement porté sur une œuvre ou une personne."], ["Moquerie", "Action de se rire de quelqu'un."], ["Ridicule", "Qui mérite d'être moqué."], ["Portrait", "Description d'une personne."], ["Caractère", "Ensemble des traits psychologiques."], ["Vice", "Défaut moral grave."], ["Vertu", "Qualité morale positive."], ["Mensonge", "Affirmation contraire à la vérité."], ["Vérité", "Conformité de ce qu'on dit avec le réel."], ["Déguisement", "Action de changer son apparence."], ["Masque", "Objet cachant le visage."], ["Comédie", "Pièce de théâtre faite pour rire."], ["Farce", "Petite pièce de théâtre très comique."], ["Fabliau", "Petit conte à rire du Moyen Àge."], ["Malicieux", "Qui a de la malice."], ["Ingénieux", "Qui a l'esprit inventif."], ["Astuce", "Moyen habile et inventif."], ["Calcul", "Action de prévoir pour son intérêt."], ["Intention", "But que l'on se propose."], ["Simulacre", "Apparence qui se donne pour une réalité."], ["Double-jeu", "Action de tromper deux personnes à la fois."]
+                ]}
+            ]
+        },
+        '5e': {
+            colors: ['#2980b9', '#d35400', '#8e44ad', '#27ae60'],
+            themes: [
+                { title: "Le voyage et l'aventure : pourquoi aller vers l'inconnu ?", data: [
+                    ["Utopie", "Lieu imaginaire où tout est parfait."], ["Altérité", "Fait de reconnaître l'autre dans sa différence."], ["Éloge", "Discours pour célébrer les qualités."], ["Explorateur", "Personne qui découvre des terres inconnues."], ["Boussole", "Instrument pour s'orienter."], ["Colonie", "Territoire occupé par une puissance étrangère."], ["Sauvage", "Qui vit dans la nature, sans culture."], ["Civilisation", "État de développement d'une société."], ["Rencontre", "Fait de croiser une culture différente."], ["Émerveillement", "Sentiment d'admiration très forte."], ["Navire", "Grand bateau pour les longs voyages."], ["Port", "Lieu d'abri pour les bateaux."], ["Archipel", "Groupe d'îles."], ["Horizon", "Ligne où la terre semble toucher le ciel."], ["Incipit", "Début d'un texte littéraire."], ["Péripétie", "Changement soudain d'action."], ["Suspense", "Attente angoissée de la suite."], ["Rebondissement", "Événement qui relance l'action."], ["Climax", "Point culminant d'un récit."], ["Description", "Peinture d'un lieu avec les mots."], ["Portrait", "Description d'un personnage."], ["Intrépide", "Qui ne craint pas le danger."], ["Téméraire", "Audacieux jusqu'à l'imprudence."], ["Lâche", "Qui manque de courage."], ["Journal", "Cahier où l'on note ses impressions."], ["Goelette", "Petit navire à voiles."], ["Vigie", "Marin qui surveille l'horizon."], ["Mutinerie", "Révolte de l'équipage."], ["Tempête", "Vents violents sur mer."], ["Bivouac", "Campement en plein air."], ["Expédition", "Voyage organisé pour un but précis."], ["Découverte", "Trouver ce qui était caché."], ["Frontière", "Limite entre deux pays."], ["Exil", "Départ forcé de son pays."], ["Odyssée", "Voyage semé d'embûches."], ["Périple", "Grand voyage circulaire."], ["Naufrage", "Perte d'un bateau en mer."], ["Exotisme", "Goût pour les pays lointains."], ["Épopée", "Récit d'exploits héroïques."], ["Quête", "Recherche difficile d'un objet."], ["Trésor", "Objets précieux cachés."], ["Bravoure", "Grand courage physique."], ["Robinsonnade", "Récit de survie seul."], ["Audace", "Capacité à oser."], ["Allié", "Celui qui aide dans l'épreuve."], ["Adversaire", "Celui que l'on combat."], ["Exploit", "Action exceptionnelle."], ["Narrateur", "Celui qui dit le récit."], ["Action", "Le mouvement de l'histoire."], ["Évasion", "Fait de s'échapper par l'esprit ou le voyage."]
+                ]},
+                { title: "Avec autrui : familles, amis, réseaux", data: [
+                    ["Héritage", "Ce que l'on reçoit de ses ancêtres."], ["Lignée", "Suite des descendants d'une famille."], ["Fratrie", "Ensemble des frères et sœurs."], ["Autorité", "Pouvoir de commander."], ["Révolte", "Refus d'obéir."], ["Transmission", "Faire passer un savoir."], ["Conflit", "Opposition violente."], ["Secret", "Ce qui ne doit pas être dit."], ["Éducation", "Formation d'un enfant."], ["Tension", "État de discorde."], ["Avare", "Qui refuse de dépenser."], ["Hypocrite", "Qui cache sa pensée."], ["Rusé", "Qui utilise la ruse."], ["Stratagème", "Moyen habile pour tromper."], ["Fourberie", "Tromperie malicieuse."], ["Bastonnade", "Punition à coups de bâton."], ["Génération", "Personnes du même âge."], ["Obéissance", "Fait de se soumettre."], ["Mariage", "Union de deux personnes."], ["Dot", "Argent apporté par l'épouse."], ["Rivalité", "Concurrence entre membres."], ["Solidarité", "Entraide mutuelle."], ["Société", "Groupe d'individus organisés."], ["Injustice", "Manque d'équité."], ["Préjugé", "Avis tout fait."], ["Rumeur", "Bruit qui circule."], ["Mensonge", "Dire le contraire de la vérité."], ["Vérité", "Ce qui est vrai."], ["Double-jeu", "Tromper deux camps."], ["Quiproquo", "Malentendu entre deux mots."], ["Comédie", "Pièce pour faire rire."], ["Malentendu", "Erreur de compréhension."], ["Scène", "Division d'un acte."], ["Acte", "Grande partie d'une pièce."], ["Dialogue", "Échange de paroles."], ["Monologue", "Parler seul."], ["Aparté", "Paroles pour le public."], ["Didascalie", "Indication de mise en scène."], ["Valet", "Serviteur dans la comédie."], ["Maître", "Celui qui commande."], ["Intrigue", "Le nœud de l'histoire."], ["Nœud", "Problème central."], ["Dénouement", "Fin de l'intrigue."], ["Farce", "Petite comédie grossière."], ["Bourgeoisie", "Classe sociale aisée."], ["Paternité", "Lien avec le père."], ["Maternité", "Lien avec la mère."], ["Affection", "Sentiment de tendresse."], ["Émotion", "Trouble passager."], ["Tradition", "Coutume transmise."]
+                ]},
+                { title: "Imaginer des univers nouveaux", data: [
+                    ["Adoubement", "Cérémonie pour devenir chevalier."], ["Prouesse", "Acte de courage."], ["Courtois", "Raffiné avec les dames."], ["Écuyer", "Jeune noble servant le chevalier."], ["Loyauté", "Fidélité à sa parole."], ["Tournoi", "Combat d'entraînement."], ["Blason", "Signe d'une famille noble."], ["Héroïsme", "Courage extraordinaire."], ["Quête", "Recherche d'un objet sacré."], ["Vaillance", "Valeur au combat."], ["Chevalier", "Guerrier noble à cheval."], ["Épée", "Arme de prédilection."], ["Destrier", "Cheval du chevalier."], ["Seigneur", "Celui qui possède la terre."], ["Suzerain", "Seigneur d'un autre seigneur."], ["Vassal", "Noble soumis au suzerain."], ["Féodalité", "Système du Moyen Âge."], ["Amour", "Sentiment de dévouement."], ["Merveilleux", "Intervention de la magie."], ["Féerie", "Monde des fées."], ["Magie", "Pouvoir surnaturel."], ["Enchantement", "Sortilège magique."], ["Sortilège", "Action de jeter un sort."], ["Philtre", "Boisson magique."], ["Talisman", "Objet porte-bonheur."], ["Maléfice", "Sortilège malfaisant."], ["Dragon", "Créature crachant du feu."], ["Monstre", "Créature anormale."], ["Géant", "Être démesuré."], ["Nain", "Être de petite taille."], ["Forêt", "Lieu souvent enchanté."], ["Donjon", "Tour du château fort."], ["Pont-levis", "Pont mobile."], ["Remparts", "Murs de protection."], ["Légende", "Récit imaginaire."], ["Mythe", "Récit des dieux."], ["Épopée", "Long poème guerrier."], ["Graal", "Coupe sacrée."], ["Errant", "Chevalier qui voyage."], ["Arthur", "Roi légendaire."], ["Merlin", "Enchanteur célèbre."], ["Morgane", "Fée puissante."], ["Lancelot", "Chevalier de la Table ronde."], ["Perceval", "Chevalier pur."], ["Excalibur", "Épée magique."], ["Brocéliande", "Forêt mystérieuse."], ["Armure", "Protection de fer."], ["Lance", "Arme longue de bois."], ["Heaume", "Casque du chevalier."], ["Écu", "Bouclier du chevalier."]
+                ]},
+                { title: "Héros / héroïnes et héroïsmes", data: [
+                    ["Paysage", "Ce que l'on voit du pays."], ["Pastorale", "Œuvre avec des bergers."], ["Idylle", "Histoire d'amour simple."], ["Bucolique", "Relatif à la campagne."], ["Solitude", "État de celui qui est seul."], ["Contemplation", "Regarder avec admiration."], ["Saison", "Période de l'année."], ["Champêtre", "Qui appartient aux champs."], ["Émotion", "Sentiment fort."], ["Éléments", "Eau, terre, feu, air."], ["Sécheresse", "Manque de pluie."], ["Déluge", "Pluie torrentielle."], ["Aventure", "L'homme face au monde."], ["Verne", "Auteur de voyages."], ["Descriptions", "Textes qui peignent."], ["Sensations", "Perçues par les sens."], ["Visuel", "Relatif à la vue."], ["Auditif", "Relatif à l'ouïe."], ["Olfactif", "Relatif à l'odorat."], ["Gustatif", "Relatif au goût."], ["Tactile", "Relatif au toucher."], ["Faune", "Ensemble des animaux."], ["Flore", "Ensemble des plantes."], ["Écosystème", "Milieu de vie."], ["Environnement", "Cadre naturel."], ["Sauvage", "Non domestiqué."], ["Domestique", "Vivant avec l'homme."], ["Harmonie", "Équilibre naturel."], ["Chaos", "Désordre des éléments."], ["Printemps", "Saison du renouveau."], ["Été", "Saison chaude."], ["Automne", "Saison des feuilles."], ["Hiver", "Saison froide."], ["Orage", "Perturbation électrique."], ["Éclair", "Lumière dans le ciel."], ["Tonnerre", "Bruit de l'orage."], ["Torrent", "Cours d'eau rapide."], ["Ruisseau", "Petit cours d'eau."], ["Montagne", "Relief élevé."], ["Plaine", "Étendue plate."], ["Vallon", "Petite vallée."], ["Zénith", "Point le plus haut."], ["Crépuscule", "Lueur après le coucher."], ["Aurore", "Lueur avant le lever."], ["Ciel", "Espace au-dessus."], ["Terre", "Planète et sol."], ["Forêt", "Espace d'arbres."], ["Océan", "Grande étendue d'eau."], ["Rivière", "Eau qui coule."], ["Émerveillement", "Fascination devant la nature."]
+                ]}
+            ]
+        },
+        '4e': {
+            colors: ['#e74c3c', '#8e44ad', '#d35400', '#2c3e50'],
+            themes: [
+                { title: "Dire l'amour", data: [
+                    ["Lyrisme", "Expression des sentiments."], ["Élégie", "Poème de tristesse."], ["Sonnet", "Poème de 14 vers."], ["Passion", "Sentiment amoureux vif."], ["Madrigal", "Petit poème léger."], ["Métaphore", "Comparaison directe."], ["Strophe", "Groupe de vers."], ["Rime", "Sons identiques."], ["Idéalisation", "Fait de voir parfait."], ["Déclaration", "Aveu d'amour."], ["Épanchement", "Confiance des sentiments."], ["Mélancolie", "Tristesse rêveuse."], ["Désespoir", "Perte d'espoir."], ["Exaltation", "Enthousiasme intense."], ["Muse", "Source d'inspiration."], ["Lyre", "Instrument du poète."], ["Harmonie", "Musicalité du texte."], ["Poésie", "Art du langage."], ["Coeur", "Siège des émotions."], ["Soupir", "Respiration de désir."], ["Flamme", "Symbole de la passion."], ["Désir", "Envie forte."], ["Idylle", "Petit amour."], ["Galanterie", "Politesse raffinée."], ["Précieux", "Recherche de l'élégance."], ["Courtois", "Respectueux de la dame."], ["Nostalgie", "Regret du passé."], ["Sentiment", "État affectif."], ["Cyrano", "Héros au grand nez."], ["Roxane", "L'aimée du héros."], ["Correspondance", "Échange de lettres."], ["Épistolaire", "Qui concerne les lettres."], ["Subjectivité", "Point de vue personnel."], ["Effusion", "Éclat de tendresse."], ["Pathétique", "Qui suscite la pitié."], ["Allitération", "Répétition de consonnes."], ["Assonance", "Répétition de voyelles."], ["Registre", "Tonalité du texte."], ["Affection", "Attachement doux."], ["Tendresse", "Manifestation d'amour."], ["Tourment", "Souffrance amoureuse."], ["Trahison", "Manque à la fidélité."], ["Fidélité", "Respect des engagements."], ["Galant", "Homme poli et prévenant."], ["Obsession", "Idée fixe amoureuse."], ["Extase", "Bonheur suprême."], ["Chagrin", "Tristesse de coeur."], ["Rencontre", "Premier contact."], ["Rupture", "Fin de la relation."], ["Amitié", "Sentiment de bienveillance."]
+                ]},
+                { title: "Individu et société : des confrontations de valeurs ?", data: [
+                    ["Intrigue", "Enchaînement des faits."], ["Nœud", "Problème central."], ["Dénouement", "Résolution finale."], ["Coup", "Événement imprévu."], ["Énonciation", "Action de parler."], ["Tragédie", "Pièce au destin sombre."], ["Dramaturge", "Auteur de théâtre."], ["Monologue", "Parler seul en scène."], ["Destin", "Avenir inéluctable."], ["Mœurs", "Habitudes d'une société."], ["Ascension", "Monter socialement."], ["Ambition", "Désir de réussite."], ["Condition", "Place dans la société."], ["Conflit", "Opposition d'intérêts."], ["Scandale", "Fait qui choque."], ["Dilemme", "Choix difficile."], ["Fatalité", "Destin inévitable."], ["Catharsis", "Purification des passions."], ["Hybris", "Démesure du héros."], ["Vengeance", "Action de punir."], ["Honneur", "Respect de soi."], ["Devoir", "Obligation morale."], ["Pouvoir", "Capacité de commander."], ["Corruption", "Achat des consciences."], ["Tyrannie", "Pouvoir absolu."], ["Justice", "Respect du droit."], ["Loi", "Règle pour tous."], ["Citoyen", "Membre de la cité."], ["Désobéissance", "Refus de la règle."], ["Résistance", "Action de s'opposer."], ["Engagement", "Prendre parti."], ["Inégalité", "Manque d'équilibre."], ["Misère", "Pauvreté extrême."], ["Prolétariat", "Classe ouvrière."], ["Bourgeoisie", "Classe dominante."], ["Réalisme", "Peindre le vrai."], ["Naturalisme", "Vrai scientifique."], ["Milieu", "Cadre de vie."], ["Observation", "Regard attentif."], ["Vraisemblance", "Qui semble vrai."], ["Quotidien", "La vie de tous les jours."], ["Dramatique", "Qui concerne le drame."], ["Scène", "Lieu du théâtre."], ["Acte", "Partie de pièce."], ["Exposition", "Début informatif."], ["Péripétie", "Action nouvelle."], ["Catastrophe", "Fin tragique."], ["Lutte", "Combat pour ses droits."], ["Révolution", "Changement brutal."], ["Utopie", "Société idéale."]
+                ]},
+                { title: "La fiction pour interroger le réel", data: [
+                    ["Réalisme", "Représentation du réel."], ["Naturalisme", "Réalisme extrême."], ["Nouvelle", "Récit très court."], ["Chute", "Fin surprenante."], ["Description", "Peinture verbale."], ["Portrait", "Peinture morale."], ["Cadre", "Lieu de l'action."], ["Atmosphère", "Ambiance du récit."], ["Milieu", "Environnement social."], ["Bourgeoisie", "Classe aisée."], ["Prolétariat", "Classe pauvre."], ["Misère", "Détresse matérielle."], ["Ascension", "Réussite sociale."], ["Observation", "Action de regarder."], ["Objectivité", "Sans avis personnel."], ["Vraisemblance", "Ressemblance au vrai."], ["Quotidien", "Faits journaliers."], ["Document", "Source d'info."], ["Enquête", "Recherche de vérité."], ["Témoignage", "Récit d'un témoin."], ["Détail", "Petit fait précis."], ["Matérialisme", "Priorité aux objets."], ["Physiologie", "Étude du corps."], ["Hérédité", "Transmission génétique."], ["Zola", "Chef du naturalisme."], ["Maupassant", "Auteur de contes."], ["Balzac", "Auteur réaliste."], ["Flaubert", "Auteur de Madame Bovary."], ["Roman", "Récit de fiction."], ["Narrateur", "Qui raconte."], ["Point", "Angle de vue."], ["Omniscient", "Qui sait tout."], ["Interne", "Vue du personnage."], ["Externe", "Vue de l'extérieur."], ["Récit", "Suite d'actions."], ["Fiction", "Histoire inventée."], ["Vrai", "Conforme au réel."], ["Chronologie", "Ordre du temps."], ["Ellipse", "Saut dans le temps."], ["Sommaire", "Résumé rapide."], ["Scène", "Action en direct."], ["Pause", "Arrêt du récit."], ["Rythme", "Vitesse de narration."], ["Narration", "Art de raconter."], ["Cruauté", "Réalité dure."], ["Paysan", "Travailleur de terre."], ["Ouvrier", "Travailleur d'usine."], ["Argent", "Moteur de société."], ["Ville", "Cadre industriel."], ["Province", "Cadre rural."]
+                ]},
+                { title: "Informer, s'informer, déformer ?", data: [
+                    ["Information", "Fait porté au public."], ["Éditorial", "Opinion du journal."], ["Reportage", "Enquête de terrain."], ["Scoop", "Nouvelle exclusive."], ["Brève", "Info très courte."], ["Dépêche", "Info brute."], ["Source", "Origine de l'info."], ["Vérification", "Contrôle des faits."], ["Fakenews", "Fausse info."], ["Rumeur", "Bruit non vérifié."], ["Désinformation", "Tromperie organisée."], ["Propagande", "Action d'influencer."], ["Censure", "Interdiction de dire."], ["Liberté", "Droit de publier."], ["Déontologie", "Règles du métier."], ["Objectivité", "Fait sans avis."], ["Subjectivité", "Avis du journaliste."], ["Angle", "Manière de traiter."], ["Titre", "Accroche de l'article."], ["Chapeau", "Résumé sous le titre."], ["Une", "Première page."], ["Rubrique", "Catégorie d'infos."], ["Faits", "Événements divers."], ["Journalisme", "Métier de l'info."], ["Reporter", "Celui qui part."], ["Correspondant", "Journaliste au loin."], ["Interview", "Entretien direct."], ["Chronique", "Rendez-vous régulier."], ["Critique", "Avis sur une oeuvre."], ["Tribune", "Espace d'expression."], ["Publicité", "Annonce payante."], ["Médias", "Moyens de diffusion."], ["Presse", "Journaux papier."], ["Quotidien", "Paraissant chaque jour."], ["Hebdomadaire", "Chaque semaine."], ["Magazine", "Revue illustrée."], ["Audience", "Public touché."], ["Tirage", "Nombre d'exemplaires."], ["Diffusion", "Mise en vente."], ["Internet", "Réseau mondial."], ["Réseaux", "Médias sociaux."], ["Influence", "Poids sur l'opinion."], ["Algorithme", "Calcul de visibilité."], ["Viralité", "Propagation rapide."], ["Bulle", "Filtre d'opinion."], ["Éthique", "Morale de l'info."], ["Image", "Droit au visuel."], ["Vie", "Respect du privé."], ["Secret", "Confidentialité source."], ["Indépendance", "Absence de contrôle."]
+                ]}
+            ]
+        },
+        '3e': {
+            colors: ['#e67e22', '#9b59b6', '#e74c3c', '#3498db'],
+            themes: [
+                { title: "Se raconter, se représenter", data: [
+                    ["Autobiographie", "Récit de sa propre vie écrit par soi-même."], ["Pacte", "Engagement de l'auteur à dire la vérité."], ["Introspection", "Observation de sa propre conscience."], ["Rétrospectif", "Qui regarde vers le passé."], ["Mémoire", "Faculté de se souvenir."], ["Sincérité", "Qualité de celui qui est authentique."], ["Confession", "Aveu de ses fautes ou secrets."], ["Identité", "Ce qui fait qu'une personne est elle-même."], ["Nostalgie", "Tristesse liée au désir du passé."], ["Témoignage", "Récit certifiant la vérité d'un fait vécu."], ["Regret", "Pena d'avoir agi ainsi."], ["Subjectivité", "Point de vue personnel."], ["Analepse", "Retour en arrière."], ["Formation", "Récit d'apprentissage."], ["Vocation", "Destin professionnel."], ["Métamorphose", "Changement intérieur."], ["Double", "Reflet de soi."], ["Narcissisme", "Amour de soi."], ["Pudeur", "Réserve sur soi."], ["Impudeur", "Manque de réserve."], ["Postérité", "Survie après la mort."], ["Genèse", "Origine de l'oeuvre."], ["Roman", "Récit fictif."], ["Fiction", "Imaginaire."], ["Réel", "Ce qui existe."], ["Chronologie", "Ordre temporel."], ["Fragment", "Morceau de récit."], ["Journal", "Écrit quotidien."], ["Mémoires", "Récit historique personnel."], ["Souvenir", "Image du passé."], ["Enfance", "Première période."], ["Adolescence", "Période de transition."], ["Maturité", "Âge adulte."], ["Vieillesse", "Dernière période."], ["Oubli", "Perte de mémoire."], ["Réminiscence", "Souvenir vague."], ["Anecdote", "Petit fait amusant."], ["Autoportrait", "Peindre son image."], ["Ego", "Le moi."], ["Je", "Sujet du récit."], ["Narration", "Fait de raconter."], ["Vérité", "Conformité au réel."], ["Mensonge", "Contre-vérité."], ["Omission", "Fait d'oublier exprès."], ["Censure", "Auto-interdiction."], ["Destinataire", "Celui qui lit."], ["Lecteur", "Public de l'oeuvre."], ["Partage", "Mise en commun."], ["Intimité", "Vie privée."], ["Secret", "Ce qui est caché."]
+                ]},
+                { title: "Dénoncer les travers de la société", data: [
+                    ["Satire", "Critique moqueuse des défauts."], ["Ironie", "Dire le contraire."], ["Caricature", "Traits exagérés."], ["Pamphlet", "Texte d'attaque."], ["Utopie", "Monde idéal."], ["Dystopie", "Monde sombre."], ["Dénonciation", "Révéler une injustice."], ["Argumentation", "Soutenir une thèse."], ["Hypocrisie", "Masquer sa pensée."], ["Censure", "Interdire la parole."], ["Antiphrase", "Figure de l'ironie."], ["Allégorie", "Image d'une idée."], ["Fable", "Récit moralisateur."], ["Morale", "Leçon de vie."], ["Conte", "Récit philosophique."], ["Esprit", "Capacité critique."], ["Engagement", "Prendre position."], ["Révolte", "Se soulever."], ["Société", "Le groupe humain."], ["Pouvoir", "L'autorité."], ["Corruption", "Manque d'honnêteté."], ["Tyrannie", "Pouvoir injuste."], ["Tolérance", "Respect de l'autre."], ["Fanatisme", "Passion excessive."], ["Humanisme", "Valeur de l'homme."], ["Lumières", "Raison au XVIIIe."], ["Propagande", "Manipulation d'opinion."], ["Opinion", "Avis personnel."], ["Débat", "Échange d'avis."], ["Éloge", "Discours positif."], ["Blâme", "Discours négatif."], ["Libelle", "Petit écrit satirique."], ["Moquerie", "Rire de l'autre."], ["Ridicule", "Qui fait rire."], ["Burlesque", "Comique décalé."], ["Grotesque", "Bizarre et riant."], ["Absurde", "Sans logique."], ["Paradoxe", "Contre l'opinion."], ["Réquisitoire", "Accusation."], ["Plaidoyer", "Défense."], ["Convaincre", "Par la raison."], ["Persuader", "Par le coeur."], ["Délibérer", "Peser le pour."], ["Thèse", "Idée soutenue."], ["Antithèse", "Idée opposée."], ["Synthèse", "Réunion des idées."], ["Argument", "Preuve avancée."], ["Exemple", "Cas concret."], ["Connecteur", "Lien logique."], ["Rhétorique", "Art de parler."]
+                ]},
+                { title: "Agir dans la cité : individu et pouvoir", data: [
+                    ["Fatalité", "Destin tracé."], ["Dilemme", "Choix impossible."], ["Catharsis", "Libération des peurs."], ["Loi", "Règle de vie."], ["Justice", "Droit de chacun."], ["Désobéissance", "Refus de la loi."], ["Tyran", "Chef cruel."], ["Citoyen", "Acteur de la ville."], ["Engagement", "Action publique."], ["Résistance", "Refus de l'ordre."], ["Raison", "Intérêt de l'État."], ["Dictateur", "Seul au pouvoir."], ["Oppression", "Écraser les autres."], ["Liberté", "Droit d'agir."], ["Censure", "Couper la parole."], ["Militantisme", "Action pour une cause."], ["Discours", "Parole organisée."], ["Rhétorique", "Art de persuader."], ["Éloquence", "Bien parler."], ["Persuader", "Toucher l'autre."], ["Manipulation", "Tromper les gens."], ["Foule", "La masse humaine."], ["Individu", "L'homme seul."], ["Responsabilité", "Répondre de soi."], ["Sacrifice", "Donner sa vie."], ["Mythe", "Récit ancien."], ["Conflit", "Guerre ou lutte."], ["Guerre", "Lutte armée."], ["Paix", "Absence de lutte."], ["Exil", "Vivre ailleurs."], ["Mémoire", "Souvenir de l'histoire."], ["Devoir", "Ce qu'il faut faire."], ["Droit", "Ce qu'on peut faire."], ["Égalité", "Même niveau."], ["Fraternité", "Lien de frères."], ["République", "Chose publique."], ["Démocratie", "Pouvoir au peuple."], ["Totalitarisme", "Tout contrôler."], ["Solidarité", "S'aider tous."], ["Justice", "Rendre le droit."], ["Procès", "Juger un fait."], ["Tribunal", "Lieu du juge."], ["Avocat", "Celui qui défend."], ["Juge", "Celui qui tranche."], ["Témoin", "Celui qui a vu."], ["Verdict", "Décision finale."], ["Sentence", "La peine."], ["Grâce", "Pardon du chef."], ["Amnistie", "Oubli de la peine."], ["Conscience", "Juge intérieur."]
+                ]},
+                { title: "Progrès et rêves scientifiques", data: [
+                    ["IA", "Pensée artificielle."], ["Robot", "Machine humaine."], ["Éthique", "Morale de l'action."], ["Progrès", "Avancée technique."], ["Technologie", "Moyens modernes."], ["Mutation", "Changement de gènes."], ["Vigilance", "Attention aux dangers."], ["Humanité", "L'être humain."], ["Espace", "Le ciel lointain."], ["Extraterrestre", "Venu d'ailleurs."], ["Colonisation", "S'installer loin."], ["Virtuel", "Pas réel."], ["Réseau", "Lien informatique."], ["Surveillance", "Être regardé."], ["Big Brother", "État espion."], ["Conditionnement", "Former l'esprit."], ["Déshumanisation", "Perdre l'humain."], ["Immortalité", "Ne pas mourir."], ["Transhumanisme", "Homme augmenté."], ["Futuriste", "De l'avenir."], ["Onirique", "Comme un rêve."], ["Cauchemar", "Rêve affreux."], ["Science-fiction", "Récit de futur."], ["Anticipation", "Prévoir demain."], ["Utopie", "Futur idéal."], ["Dystopie", "Futur cauchemar."], ["Cybernétique", "Lien homme-machine."], ["Clonage", "Copie de vivant."], ["Génétique", "Étude des gènes."], ["Écologie", "Respect nature."], ["Apocalypse", "Fin du monde."], ["Voyage", "Dans le temps."], ["Paradoxe", "Erreur logique."], ["Téléportation", "Déplacement flash."], ["Galaxie", "Groupe d'étoiles."], ["Vaisseau", "Bateau de l'espace."], ["Cyborg", "Mi-homme mi-robot."], ["Holographe", "Image 3D."], ["Simulation", "Faux monde."], ["Augmentée", "Réalité en plus."], ["Data", "Données numériques."], ["Algorithme", "Calcul machine."], ["Nanotechnologie", "Très petit."], ["Énergie", "Moteur de vie."], ["Ressource", "Ce qu'on utilise."], ["Surpopulation", "Trop de gens."], ["Climat", "Météo globale."], ["Effondrement", "Chute du monde."], ["Espoir", "Croire au futur."], ["Évolution", "Changement lent."]
+                ]}
+            ]
+        }
+    };
+
+    let currentThemeData = [];
+    let gameActive = false;
+    let timerInterval, score = 0, timeLeft = 120, currentTarget = "";
+
+    function switchLevel(lvl) {
+        document.querySelectorAll('.lvl-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        const menu = document.getElementById('theme-menu');
+        menu.innerHTML = "";
+        
+        FULL_DB[lvl].themes.forEach((t, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'nav-btn';
+            btn.style.backgroundColor = FULL_DB[lvl].colors[idx];
+            btn.innerHTML = t.title;
+            btn.onclick = (e) => loadTheme(t, e.target);
+            menu.appendChild(btn);
+        });
+        
+        document.getElementById('display-panel').innerHTML = `Programme de ${lvl} chargé. Choisissez un objet d'étude.`;
+        document.getElementById('words-area').innerHTML = "";
+        resetQuizUI();
+    }
+
+    function loadTheme(themeObj, btnElement) {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-theme'));
+        btnElement.classList.add('active-theme');
+        currentThemeData = themeObj.data;
+        
+        const area = document.getElementById('words-area');
+        area.innerHTML = "";
+        
+        const display = document.getElementById('display-panel');
+        display.style.borderBottomColor = btnElement.style.backgroundColor;
+
+        currentThemeData.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'word';
+            div.innerText = item[0];
+            div.onclick = () => {
+                display.innerHTML = `<strong>${item[0]}</strong>&nbsp;: ${item[1]}`;
+            };
+            area.appendChild(div);
+        });
+        
+        resetQuizUI();
+        display.innerHTML = `Objet d'étude :<br><strong>${themeObj.title}</strong>`;
+    }
+
+    function resetQuizUI() {
+        clearInterval(timerInterval);
+        gameActive = false; score = 0; timeLeft = 120;
+        document.getElementById('score-ui').innerText = "⭐ 0";
+        document.getElementById('timer-ui').innerText = "⏱️ 120s";
+        document.getElementById('quiz-input').value = "";
+        document.getElementById('quiz-input').disabled = true;
+        document.getElementById('start-btn').style.display = "inline-block";
+        document.getElementById('quiz-definition').innerText = "Apprenez les mots au-dessus, puis lancez le quiz !";
+    }
+
+    function startGame() {
+        if(!currentThemeData.length) return alert("Choisissez un thème d'abord !");
+        gameActive = true;
+        document.getElementById('start-btn').style.display = "none";
+        document.getElementById('quiz-input').disabled = false;
+        document.getElementById('quiz-input').focus();
+        nextQuestion();
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer-ui').innerText = "⏱️ " + timeLeft + "s";
+            if(timeLeft <= 0) endGame();
+        }, 1000);
+    }
+
+    function nextQuestion() {
+        const rand = Math.floor(Math.random() * currentThemeData.length);
+        currentTarget = currentThemeData[rand][0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        document.getElementById('quiz-definition').innerHTML = currentThemeData[rand][1];
+        document.getElementById('quiz-input').value = "";
+        document.getElementById('quiz-input').className = "";
+    }
+
+    document.getElementById('quiz-input').addEventListener('input', (e) => {
+        let val = e.target.value.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if(val === currentTarget) {
+            score++;
+            document.getElementById('score-ui').innerText = "⭐ " + score;
+            e.target.className = "correct";
+            setTimeout(nextQuestion, 400);
+        }
+    });
+
+    function endGame() {
+        clearInterval(timerInterval);
+        gameActive = false;
+        document.getElementById('quiz-input').disabled = true;
+        document.getElementById('quiz-definition').innerHTML = `🏁 <strong>TERMINÉ !</strong> Score final : ${score} points.`;
+        document.getElementById('start-btn').style.display = "inline-block";
+        document.getElementById('start-btn').innerText = "RECOMMENCER";
+    }
+
+    // Init
+    switchLevel('6e');
+</script>
+</body>
+</html>
